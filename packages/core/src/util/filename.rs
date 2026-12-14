@@ -228,6 +228,28 @@ pub fn sanitize_path(path: &str, rules: Rules) -> String {
     sanitize(last, rules)
 }
 
+/// Returns `name` with ` ({count})` inserted before its extension, as used to
+/// pick a free name when `name` is taken: `photo.jpg` becomes `photo (2).jpg`.
+///
+/// `name` should already be legal under `rules` (see [`sanitize`]). When the
+/// numbered name would pass [`MAX_LEN`], the stem is shortened so that the
+/// counter and the extension still fit, because cutting off the counter would
+/// produce the taken name again.
+pub fn with_count(name: &str, count: u32, rules: Rules) -> String {
+    let (stem, extension) = match name.rsplit_once('.') {
+        Some((stem, _)) if !stem.is_empty() => name.split_at(stem.len()),
+        _ => (name, ""),
+    };
+    let suffix = format!(" ({count})");
+
+    let suffix_len = rules.name_len(&suffix);
+    let extension = &extension[..prefix_end(extension, MAX_LEN - suffix_len, rules)];
+    let stem_max = MAX_LEN - suffix_len - rules.name_len(extension);
+    let stem = &stem[..prefix_end(stem, stem_max, rules)];
+
+    format!("{stem}{suffix}{extension}")
+}
+
 /// Returns the reserved device name `name` starts with, if its stem (the part
 /// before the first `.`) is reserved.
 fn reserved_prefix(name: &str) -> Option<&'static str> {
@@ -341,6 +363,43 @@ mod tests {
         };
         assert_eq!(sanitize_with("///", Rules::Posix, &options), "unnamed");
         assert_eq!(sanitize_with("a/b", Rules::Posix, &options), "ab");
+    }
+
+    #[test]
+    fn test_with_count() {
+        assert_eq!(with_count("photo.jpg", 2, Rules::Posix), "photo (2).jpg");
+        assert_eq!(with_count("a", 1, Rules::Posix), "a (1)");
+        assert_eq!(with_count(".bashrc", 1, Rules::Posix), ".bashrc (1)");
+        assert_eq!(with_count("a.tar.gz", 1, Rules::Posix), "a.tar (1).gz");
+    }
+
+    /// A name that just fits leaves no room for ` (1)`, so the stem gives way
+    /// and the counter and the extension are kept.
+    #[test]
+    fn test_with_count_stays_within_the_limit() {
+        for rules in [Rules::Windows, Rules::Fat, Rules::Posix, Rules::Universal] {
+            let name = sanitize(&format!("{}.mp4", "あ".repeat(300)), rules);
+            assert!(is_valid(&name, rules), "{rules:?}");
+
+            for count in [1, 10, 1000] {
+                let numbered = with_count(&name, count, rules);
+                assert!(is_valid(&numbered, rules), "{rules:?}: {numbered}");
+                assert!(
+                    numbered.ends_with(&format!("あ ({count}).mp4")),
+                    "{rules:?}: {numbered}"
+                );
+                // The stem was cut to the last character that still fits.
+                assert!(
+                    rules.name_len(&numbered) > MAX_LEN - 3,
+                    "{rules:?}: {numbered}"
+                );
+            }
+        }
+
+        // An extension too long to keep whole is cut rather than the counter.
+        let numbered = with_count(&format!("a.{}", "x".repeat(254)), 1, Rules::Posix);
+        assert!(numbered.starts_with(" (1)."), "{numbered}");
+        assert_eq!(numbered.len(), MAX_LEN);
     }
 
     #[test]
