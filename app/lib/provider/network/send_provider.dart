@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/send_mode.dart';
@@ -872,6 +873,13 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       sessionId: sessionId,
       state: (s) => s?.copyWith(background: background),
     );
+  }
+}
+
+extension SendSessionLookup on Map<String, SendSessionState> {
+  /// Different receivers can share an IP, and a peer can change addresses.
+  SendSessionState? sessionForDevice(Device device) {
+    return values.firstWhereOrNull((session) => session.target.fingerprint == device.fingerprint);
   }
 }
 
