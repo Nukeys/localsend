@@ -13,9 +13,9 @@ jobs:
         with:
           ref: 35b5cb0a2e44ea508aea83d665fde7e245381feb
           persist-credentials: false
-      - uses: flutter-actions/setup-flutter@v4
+      - uses: subosito/flutter-action@v2
         with:
-          version: "3.41.9"
+          flutter-version: "3.41.9"
           channel: stable
       - run: flutter pub get
       - run: flutter test test/transfer_path_test.dart
