@@ -5,18 +5,14 @@ on:
 permissions:
   contents: read
 jobs:
-  flutter:
+  rust:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: 01d4bd779ef03ee271dc8997571f024a14517d64
           persist-credentials: false
-      - uses: flutter-actions/setup-flutter@v4
-        with:
-          version: "3.41.9"
-          channel: stable
-      - working-directory: app
-        run: |
-          flutter pub get
-          flutter test test/unit
+      - run: cargo test --locked -p localsend --features full
+      - if: always()
+        run: cargo fmt -p localsend -- --check
