@@ -11,22 +11,31 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 35b5cb0a2e44ea508aea83d665fde7e245381feb
+          ref: 3cd4e5cdc6392fa7d3922cfca3ecef6d330d16d8
           persist-credentials: false
       - uses: flutter-actions/setup-flutter@v4
         with:
           version: "3.41.9"
           channel: stable
       - run: flutter pub get
-      - run: flutter test test/transfer_path_test.dart
-        working-directory: packages/localsend_isolates
-      - run: dart format packages/localsend_isolates/lib/src/task/server/file_saver.dart packages/localsend_isolates/test/transfer_path_test.dart && git diff --exit-code
+      - run: flutter test test/unit/util/file_path_helper_test.dart
+        working-directory: app
+      - run: dart format packages/localsend_isolates/lib/src/task/server/file_saver.dart packages/localsend_isolates/lib/util/file_path_helper.dart app/test/unit/util/file_path_helper_test.dart && git diff --exit-code
         if: always()
-      - run: dart analyze packages/localsend_isolates/lib/src/task/server/file_saver.dart packages/localsend_isolates/test/transfer_path_test.dart
+      - run: dart analyze packages/localsend_isolates/lib/src/task/server/file_saver.dart packages/localsend_isolates/lib/util/file_path_helper.dart app/test/unit/util/file_path_helper_test.dart
         if: always()
       - run: flutter test --reporter expanded
         working-directory: app
         if: always()
-      - run: flutter test --reporter expanded
-        working-directory: packages/localsend_isolates
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 3cd4e5cdc6392fa7d3922cfca3ecef6d330d16d8
+          persist-credentials: false
+      - run: rustup component add rustfmt
+      - run: rustfmt --edition 2021 --check packages/core/src/util/filename.rs && rustfmt --edition 2024 --check cli/src/util.rs
+      - run: cargo test --locked -p localsend --features full -p localsend-cli
         if: always()
