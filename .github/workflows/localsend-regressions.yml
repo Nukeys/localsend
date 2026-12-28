@@ -5,35 +5,36 @@ on:
 permissions:
   contents: read
 jobs:
-  rust:
+  flutter:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - issue: 3926
+            sha: eb5102c05da94f37561ac5e304396f90aef2a239
+            files: lib/widget/file_thumbnail.dart lib/pages/receive_history_page.dart test/unit/file_thumbnail_test.dart
+            test: test/unit/file_thumbnail_test.dart
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 0edc8ba2baf44cafa6c7677a429a2212b6f1fdfa
+          ref: ${{ matrix.sha }}
           persist-credentials: false
-      - run: rustup component add rustfmt
-      - run: rustfmt --edition 2021 --check packages/core/src/http/server/web.rs packages/core/src/model/transfer.rs
-      - run: cargo test --locked -p localsend --features full
-      - name: Exercise the path-backed download over HTTP after an in-place edit
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path('packages/core/tests/v2_web_download.rs')
-          s = path.read_text()
-          marker = 'if content_tx.send(FileContent::Stream(rx)).is_err() {'
-          assert s.count(marker) == 1
-          s = s.replace(marker, '''if let TestFileContent::Path(path) = content {
-                                          let _ = content_tx.send(FileContent::Path(path));
-                                          return;
-                                      }
-                                      ''' + marker)
-          marker = '// Download the file from disk (streamed).'
-          assert s.count(marker) == 1
-          s = s.replace(marker, '''let mut disk_content = disk_content;
-              disk_content.extend_from_slice(b"new data after acceptance");
-              std::fs::write(&disk_path, &disk_content).unwrap();''')
-          path.write_text(s)
-          PY
-          cargo test --locked -p localsend --features full --test v2_web_download test_full_download_flow
+      - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: "3.41.9"
+          channel: stable
+      - run: flutter pub get
+      - run: flutter test ${{ matrix.test }}
+      - run: dart format --set-exit-if-changed ${{ matrix.files }}
+        if: always()
+      - run: git diff
+        if: failure()
+      - run: flutter analyze ${{ matrix.files }}
+        if: always()
+      - run: set -o pipefail && flutter test --reporter expanded | tail -20
+        if: always()
