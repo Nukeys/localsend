@@ -11,7 +11,29 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 01d4bd779ef03ee271dc8997571f024a14517d64
+          ref: 0edc8ba2baf44cafa6c7677a429a2212b6f1fdfa
           persist-credentials: false
       - run: rustup component add rustfmt
-      - run: cargo fmt -p localsend -- --check
+      - run: rustfmt --edition 2021 --check packages/core/src/http/server/web.rs packages/core/src/model/transfer.rs
+      - run: cargo test --locked -p localsend --features full
+      - name: Exercise the path-backed download over HTTP after an in-place edit
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('packages/core/tests/v2_web_download.rs')
+          s = path.read_text()
+          marker = 'if content_tx.send(FileContent::Stream(rx)).is_err() {'
+          assert s.count(marker) == 1
+          s = s.replace(marker, '''if let TestFileContent::Path(path) = content {
+                                          let _ = content_tx.send(FileContent::Path(path));
+                                          return;
+                                      }
+                                      ''' + marker)
+          marker = '// Download the file from disk (streamed).'
+          assert s.count(marker) == 1
+          s = s.replace(marker, '''let mut disk_content = disk_content;
+              disk_content.extend_from_slice(b"new data after acceptance");
+              std::fs::write(&disk_path, &disk_content).unwrap();''')
+          path.write_text(s)
+          PY
+          cargo test --locked -p localsend --features full --test v2_web_download test_full_download_flow
