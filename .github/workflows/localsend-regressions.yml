@@ -1,0 +1,22 @@
+name: LocalSend regression tests
+on:
+  push:
+    branches: [checks/localsend-regressions]
+permissions:
+  contents: read
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: "3.41.9"
+          channel: stable
+      - working-directory: app
+        run: |
+          flutter pub get
+          flutter test test/unit
