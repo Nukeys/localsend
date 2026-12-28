@@ -5,34 +5,13 @@ on:
 permissions:
   contents: read
 jobs:
-  flutter:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - issue: 3926
-            sha: 106c9f659e18c36d0b15641fbec2ef149f957332
-            files: lib/widget/file_thumbnail.dart lib/pages/receive_history_page.dart test/unit/file_thumbnail_test.dart
-            test: test/unit/file_thumbnail_test.dart
+  rust:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: app
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ matrix.sha }}
+          ref: 01d4bd779ef03ee271dc8997571f024a14517d64
           persist-credentials: false
-      - uses: flutter-actions/setup-flutter@v4
-        with:
-          version: "3.41.9"
-          channel: stable
-      - run: flutter pub get
-      - run: flutter test ${{ matrix.test }}
-      - run: dart format --set-exit-if-changed ${{ matrix.files }}
-        if: always()
-      - run: flutter analyze ${{ matrix.files }}
-        if: always()
-      - run: flutter test --reporter expanded > /tmp/tests.log || { tail -60 /tmp/tests.log; exit 1; }
-        if: always()
+      - run: rustup component add rustfmt
+      - run: cargo fmt -p localsend -- --check
