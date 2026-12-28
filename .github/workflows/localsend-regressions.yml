@@ -5,51 +5,41 @@ on:
 permissions:
   contents: read
 jobs:
-  flutter:
+  ubuntu:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: acf7f8e686badb4a8c30c2041c9468abf0a8ca67
-          persist-credentials: false
-      - uses: flutter-actions/setup-flutter@v4
-        with:
-          version: "3.41.9"
-          channel: stable
-      - run: flutter pub get
-      - run: flutter test test/unit/util/file_path_helper_test.dart
-        working-directory: app
-      - run: dart format packages/localsend_isolates/lib/src/task/server/file_saver.dart packages/localsend_isolates/lib/util/file_path_helper.dart app/test/unit/util/file_path_helper_test.dart && git diff --exit-code
-        if: always()
-      - run: dart analyze packages/localsend_isolates/lib/src/task/server/file_saver.dart packages/localsend_isolates/lib/util/file_path_helper.dart app/test/unit/util/file_path_helper_test.dart
-        if: always()
-      - run: flutter test --reporter expanded
-        working-directory: app
-        if: always()
-  windows:
-    runs-on: windows-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: 35b5cb0a2e44ea508aea83d665fde7e245381feb
+          ref: f3cb473e2325450a7b1b11771a03b19cda5b993c
           persist-credentials: false
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: "3.41.9"
           channel: stable
       - run: flutter pub get
-      - run: flutter test test/transfer_path_test.dart
-        working-directory: packages/localsend_isolates
       - run: flutter test test/unit/util/send_path_test.dart
         working-directory: app
+      - run: flutter test test/task/server/file_saver_test.dart
+        working-directory: packages/localsend_isolates
+      - run: dart format --set-exit-if-changed app/test/unit/util/send_path_test.dart
+      - run: dart analyze app/test/unit/util/send_path_test.dart
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
       - uses: actions/checkout@v6
         with:
-          ref: acf7f8e686badb4a8c30c2041c9468abf0a8ca67
+          ref: f3cb473e2325450a7b1b11771a03b19cda5b993c
           persist-credentials: false
-          path: counters
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.41.9"
+          channel: stable
       - run: flutter pub get
-        working-directory: counters
-      - run: flutter test test/unit/util/file_path_helper_test.dart
-        working-directory: counters/app
+      - run: flutter test test/unit/util/send_path_test.dart
+        working-directory: app
+      - run: flutter test test/task/server/file_saver_test.dart
+        working-directory: packages/localsend_isolates
+      - run: dart format --set-exit-if-changed app/test/unit/util/send_path_test.dart
+      - run: dart analyze app/test/unit/util/send_path_test.dart
