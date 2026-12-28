@@ -10,14 +10,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - issue: 3928
-            sha: ce6f78c81b27781e83bc6c3b8da16f74f379379c
-            files: lib/util/native/cross_file_converters.dart lib/provider/selection/selected_sending_files_provider.dart lib/util/native/send_path.dart test/unit/util/send_path_test.dart
-            test: test/unit/util/send_path_test.dart
-          - issue: 3929
-            sha: c0cef546f569fb191563eb6c7729bae7febd9651
-            files: lib/provider/network/send_provider.dart lib/pages/tabs/send_tab.dart lib/pages/tabs/send_tab_vm.dart test/unit/send_session_lookup_test.dart
-            test: test/unit/send_session_lookup_test.dart
+          - issue: 3926
+            sha: 106c9f659e18c36d0b15641fbec2ef149f957332
+            files: lib/widget/file_thumbnail.dart lib/pages/receive_history_page.dart test/unit/file_thumbnail_test.dart
+            test: test/unit/file_thumbnail_test.dart
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
